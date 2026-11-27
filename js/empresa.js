@@ -1,6 +1,9 @@
-// KipuGo · «Plan de mi empresa»: pantalla. Todo se calcula en el navegador; nada se guarda ni se envía.
+// KipuGo · «Plan de mi empresa»: pantalla. Todo se calcula en el navegador: los números exactos no se guardan ni se envían.
+// Solo se cuentan, de forma anónima y por rangos, qué pasos se usan (ver js/medir.js).
 import { analizar, REGIMENES } from './kipu-empresa.js?v=1';
 import { soles, pct } from './kipu-calculo.js?v=1';
+import { contar, montarValoracion } from './medir.js?v=1';
+import { rangoInversion, rangoVentasMes, rangoPuntos, rangoPayback } from './kipu-rangos.js?v=1';
 
 // Datos de ejemplo para practicar (no son de ningún negocio real).
 const EJEMPLO = {
@@ -11,6 +14,7 @@ const $ = (id) => document.getElementById(id);
 const form = $('em-form');
 let etapa = 'idea';
 const ajuste = { precio: 0, ventas: 0, costos: 0 };
+let editado = false, ultimo = null, espera = null; // ultimo: {ok, error} o {ok, d, a}
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
 
 const leer = (v) => {
@@ -38,6 +42,7 @@ function ponerEtapa(e) {
 }
 
 function error(msg, campo) {
+  if (msg) ultimo = { ok: false, error: ERRORES[campo?.name] || (msg.includes('cuesta más') ? 'costo' : 'formato') };
   form.querySelectorAll('input').forEach((i) => i.removeAttribute('aria-invalid'));
   $('em-error').textContent = msg || ''; $('em-error').classList.toggle('oculto', !msg);
   if (campo) campo.setAttribute('aria-invalid', 'true');
@@ -73,7 +78,33 @@ function calcular() {
   try { a = analizar(d, ajuste); } catch { return error('Revisa los datos: alguno no es válido.'); }
   if (a.error === 'precio') return error('Con estos datos, cada venta te cuesta más de lo que cobras (sin IGV). Sube el precio o baja el costo de cada venta.', form.elements.costoVariable);
   error('');
+  ultimo = { ok: true, d, a };
   pintar(d, a);
+}
+
+// Cuenta lo que la persona probó cuando deja de escribir 2 segundos. Solo tramos, nunca los montos exactos.
+const ERRORES = { precio: 'precio', costoVariable: 'costo', diasMes: 'dias', horizonte: 'horizonte', tasaAnual: 'tasa' };
+function medirLuego() {
+  clearTimeout(espera);
+  espera = setTimeout(() => {
+    if (!editado || !ultimo) return;
+    if (!ultimo.ok) return contar('empresa', 'error', ultimo.error);
+    const { d, a } = ultimo, b = a.escenarios.base, p = a.p;
+    contar('empresa', 'calculo_propio', etapa);
+    contar('empresa', 'regimen', d.regimen);
+    contar('empresa', 'inversion', rangoInversion(d.inversion + d.capitalTrabajo));
+    contar('empresa', 'ventas_mes', rangoVentasMes(p.ventasDia * p.dias * p.precio));
+    contar('empresa', 'puntos', rangoPuntos(p.puntos));
+    contar('empresa', 'resultado', b.estable.ganancia >= 0 ? 'gana' : 'pierde');
+    contar('empresa', 'payback', rangoPayback(b.payback, d.inversion + d.capitalTrabajo > 0));
+  }, 2000);
+}
+
+// En qué paso del formulario llega la persona (para saber dónde se abandona).
+function pasoDe(el) {
+  let n = (el.closest('.kg-mas') || el.closest('.kg-campos'))?.previousElementSibling;
+  while (n && !n.matches('h2.em-h')) n = n.previousElementSibling;
+  return n ? n.textContent.trim().charAt(0) : null;
 }
 
 function pintar(d, a) {
@@ -145,14 +176,23 @@ function grafico(escs, inicial) {
   svg.replaceChildren(...hijos, t1, t2);
 }
 
-form.querySelectorAll('[data-etapa]').forEach((b) => b.addEventListener('click', () => { ponerEtapa(b.dataset.etapa); calcular(); }));
-form.addEventListener('input', () => { $('em-ejemplo').classList.add('oculto'); calcular(); });
-form.addEventListener('change', calcular);
+form.querySelectorAll('[data-etapa]').forEach((b) => b.addEventListener('click', () => { contar('empresa', 'etapa', b.dataset.etapa); ponerEtapa(b.dataset.etapa); calcular(); }));
+form.addEventListener('input', (e) => {
+  if (e.target.name === 'rubro') { if (e.target.value) contar('empresa', 'rubro', e.target.value); return; }
+  const n = pasoDe(e.target); if (n && n !== '1') contar('empresa', 'paso', n);
+  $('em-ejemplo').classList.add('oculto'); editado = true; calcular(); medirLuego();
+});
+form.addEventListener('change', (e) => { if (e.target.name !== 'rubro') calcular(); });
+form.querySelector('.kg-mas').addEventListener('toggle', (e) => { if (e.target.open) contar('empresa', 'avanzadas'); });
 form.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
 for (const k of ['precio', 'ventas', 'costos']) {
+  $(`d-${k}`).addEventListener('change', (e) => { const v = Number(e.target.value); if (v) contar('empresa', 'desliz', `${k}-${v > 0 ? 'sube' : 'baja'}`); });
   $(`d-${k}`).addEventListener('input', (e) => { ajuste[k] = Number(e.target.value); $(`o-${k}`).textContent = `${ajuste[k] > 0 ? '+' : ''}${ajuste[k]} %`; calcular(); });
 }
-$('r-imprimir').addEventListener('click', () => window.print());
+$('r-imprimir').addEventListener('click', () => { contar('empresa', 'imprimir'); window.print(); });
+$('r-wsp').addEventListener('click', () => contar('empresa', 'whatsapp'));
+montarValoracion($('r-valorar'), 'empresa', () => etapa);
+contar('empresa', 'abrir');
 
 llenar();
 ponerEtapa('idea');

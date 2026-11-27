@@ -1,5 +1,8 @@
-// KipuGo · simulador de la portada. Todo se calcula en el navegador; nada se guarda ni se envía.
+// KipuGo · simulador de la portada. Todo se calcula en el navegador: los números exactos no se guardan ni se envían.
+// Solo se cuentan, de forma anónima y por rangos, qué tipo de crédito se prueba (ver js/medir.js).
 import { simular, soles, pct } from './kipu-calculo.js?v=1';
+import { contar, montarValoracion } from './medir.js?v=1';
+import { rangoMontoCredito, rangoPlazo, rangoTea } from './kipu-rangos.js?v=1';
 
 // Datos de ejemplo para practicar (no son tasas de ninguna entidad).
 const EJEMPLOS = {
@@ -14,6 +17,7 @@ const COLORES = { capital: '#0B2A24', interes: '#0E7C66', seguros: '#7FD8BE', co
 const $ = (id) => document.getElementById(id);
 const form = $('kg-form');
 let tipo = 'consumo';
+let editado = false, ultimo = null, espera = null; // ultimo: {ok, campo, v}
 
 const leerNumero = (v) => {
   const t = String(v ?? '').trim().replace(/\s/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.');
@@ -60,6 +64,7 @@ function mostrarError(msg, campo) {
   form.querySelectorAll('input').forEach((i) => i.removeAttribute('aria-invalid'));
   const p = $('kg-error');
   if (!msg) { p.classList.add('oculto'); p.textContent = ''; return; }
+  ultimo = { ok: false, campo: campo ? campo.name : 'formato' };
   p.textContent = msg; p.classList.remove('oculto');
   if (campo) campo.setAttribute('aria-invalid', 'true');
 }
@@ -78,7 +83,22 @@ function calcular() {
   let r;
   try { r = simular(datosDe(tipo, v)); } catch { return mostrarError('Revisa los datos: alguno no es válido.'); }
   mostrarError('');
+  ultimo = { ok: true, v };
   pintar(r);
+}
+
+// Cuenta lo que la persona probó cuando deja de escribir 2 segundos (así no se cuentan los números a medio escribir).
+const ERRORES = { monto: 'monto', tea: 'tea', plazo: 'plazo', desgravamen: 'desgravamen', gastosIniciales: 'gastos' };
+function medirLuego() {
+  clearTimeout(espera);
+  espera = setTimeout(() => {
+    if (!editado || !ultimo) return;
+    if (!ultimo.ok) return contar('credito', 'error', ERRORES[ultimo.campo] || 'formato');
+    contar('credito', 'calculo_propio', tipo);
+    contar('credito', 'monto', rangoMontoCredito(ultimo.v.monto));
+    contar('credito', 'plazo', rangoPlazo(ultimo.v.plazo));
+    contar('credito', 'tea', rangoTea(ultimo.v.tea));
+  }, 2000);
 }
 
 function pintar(r) {
@@ -122,10 +142,15 @@ function pintar(r) {
   $('r-wsp').href = `https://wa.me/51917952528?text=${encodeURIComponent(texto)}`;
 }
 
-form.querySelectorAll('.kg-tipos button').forEach((b) => b.addEventListener('click', () => { tipo = b.dataset.tipo; llenar(tipo); calcular(); }));
-form.addEventListener('input', () => { $('kg-ejemplo').classList.add('oculto'); calcular(); });
+form.querySelectorAll('.kg-tipos button').forEach((b) => b.addEventListener('click', () => { tipo = b.dataset.tipo; contar('credito', 'tipo', tipo); llenar(tipo); calcular(); }));
+form.addEventListener('input', () => { $('kg-ejemplo').classList.add('oculto'); editado = true; calcular(); medirLuego(); });
 form.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
-$('r-imprimir').addEventListener('click', () => { document.querySelector('.kg-cron').open = true; window.print(); });
+$('r-imprimir').addEventListener('click', () => { contar('credito', 'imprimir'); document.querySelector('.kg-cron').open = true; window.print(); });
+$('r-wsp').addEventListener('click', () => contar('credito', 'whatsapp'));
+document.querySelector('.kg-cron').addEventListener('toggle', (e) => { if (e.target.open) contar('credito', 'cronograma'); });
+document.querySelectorAll('a[href="empresa.html"]').forEach((a) => a.addEventListener('click', () => contar('credito', 'ir_empresa')));
+montarValoracion($('r-valorar'), 'credito', () => tipo);
+contar('credito', 'abrir');
 
 pintarMuestra();
 llenar(tipo);

@@ -241,3 +241,21 @@ a{color:var(--kg-accion)}
 .kg-sim>*{min-width:0}.kg-campo select{max-width:100%;text-overflow:ellipsis}
 @media(max-width:620px){.em-etapas{grid-template-columns:1fr}.em-desl label{grid-template-columns:70px 52px 1fr}}
 @media print{.em-desl,.em-palancas,#em-form .kg-mas{display:none!important}}
+
+/* «¿Te sirvió?» (27-nov): solo la nota y un motivo, nunca los números */
+.kg-valorar{margin:18px 0 4px;padding:14px 16px;border:1.5px solid var(--kg-linea);border-radius:14px;background:rgba(255,255,255,.7)}
+.kg-val-t{margin:0 0 8px;font:700 15px Manrope,Inter,sans-serif;color:var(--kg-noche)!important}
+.kg-val-botones{display:flex;flex-wrap:wrap;gap:8px}
+.kg-val-botones button{min-height:42px;padding:0 16px;border:1.5px solid var(--kg-linea);border-radius:999px;background:#fff;color:var(--kg-noche);font:600 15px Inter,sans-serif;cursor:pointer}
+.kg-val-botones button:hover:not(:disabled){border-color:var(--kg-accion)}
+.kg-val-botones button[aria-pressed="true"]{background:var(--kg-accion);border-color:var(--kg-accion);color:#fff}
+.kg-val-botones button:disabled:not([aria-pressed="true"]){opacity:.55;cursor:default}
+.kg-val-botones button:focus-visible,.kg-val-motivo textarea:focus-visible{outline:3px solid var(--kg-oro);outline-offset:2px}
+.kg-val-motivo{display:grid;gap:6px;margin-top:10px}
+.kg-val-motivo label{font-size:14px;font-weight:600;color:var(--kg-texto)}
+.kg-val-motivo textarea{width:100%;padding:10px 12px;border:1.5px solid var(--kg-linea);border-radius:12px;font:500 15px Inter,sans-serif;color:var(--kg-noche);resize:vertical}
+.kg-val-motivo .kg-btn{justify-self:start}
+.kg-val-estado{margin:8px 0 0;font-size:14px;font-weight:600;color:var(--kg-accion-2)!important}
+.kg-valorar small{display:block;margin-top:8px;font-size:12.5px;color:var(--kg-suave)}
+.kg-valorar .oculto{display:none}
+@media print{.kg-valorar{display:none}}
