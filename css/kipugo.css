@@ -213,3 +213,31 @@ a{color:var(--kg-accion)}
 .kg-fecha{font-size:14px;color:var(--kg-suave)!important}
 .kg-texto .kg-tabla{max-height:none;margin-top:12px}
 .kg-texto .kg-tabla td,.kg-texto .kg-tabla th{text-align:left;white-space:normal;vertical-align:top}
+/* Plan de mi empresa */
+.kg-hero-corto{padding-bottom:clamp(36px,4vw,56px)}
+.kg-hero-corto h1 em{font-style:normal;color:var(--kg-accion)}
+.em-sim{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);margin-top:0}
+.em-res{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.em-res>*{min-width:0}
+.em-h{font-size:17px!important;margin:22px 0 10px}
+.kg-panel>.em-h:first-child,.em-res .kg-panel>.em-h:first-child{margin-top:0}
+.em-etapas{grid-template-columns:repeat(3,1fr)}
+.em-check{display:flex;gap:10px;align-items:center;font-size:14.5px;font-weight:600;color:var(--kg-noche);grid-column:1/-1}
+.em-check input{width:20px;height:20px;accent-color:var(--kg-accion)}
+.em-sub{display:block;font-style:normal;font-size:12.5px;color:var(--kg-suave);font-weight:600;margin-top:4px}
+.em-alerta{margin-top:12px;padding:12px 14px;border-radius:12px;background:#c76b001a;color:#7a3f00!important;font-weight:600;font-size:14.5px}
+.em-esc table{white-space:normal}.em-esc th small{font-weight:600;color:var(--kg-suave)}
+.em-esc tbody th{text-align:left;position:static;background:none}
+.em-graf{width:100%;height:auto;margin-top:12px;background:#fff;border:1px solid var(--kg-linea);border-radius:12px}
+.em-ley{list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--kg-suave)}
+.em-ley li::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.em-desl{display:grid;gap:12px}
+.em-desl label{display:grid;grid-template-columns:90px 60px 1fr;align-items:center;gap:10px;font-weight:700;font-size:14.5px}
+.em-desl output{font-variant-numeric:tabular-nums;color:var(--kg-accion-2)}
+.em-desl input{width:100%;accent-color:var(--kg-accion)}
+.em-palancas{margin:4px 0 0 20px;display:grid;gap:6px}
+.em-palancas li{font-size:15px}.em-palancas li b{margin-left:8px;color:var(--kg-accion-2);font-variant-numeric:tabular-nums}
+.kg-card h3 a{color:inherit}
+@media(max-width:980px){.em-sim{grid-template-columns:minmax(0,1fr)}}
+.kg-sim>*{min-width:0}.kg-campo select{max-width:100%;text-overflow:ellipsis}
+@media(max-width:620px){.em-etapas{grid-template-columns:1fr}.em-desl label{grid-template-columns:70px 52px 1fr}}
+@media print{.em-desl,.em-palancas,#em-form .kg-mas{display:none!important}}
