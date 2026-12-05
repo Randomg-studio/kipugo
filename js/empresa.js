@@ -1,4 +1,4 @@
-// KipuGo · «Plan de mi empresa»: pantalla. Todo se calcula en el navegador: los números exactos no se guardan ni se envían.
+// Kipu · «Plan de mi empresa»: pantalla. Todo se calcula en el navegador: los números exactos no se guardan ni se envían.
 // Solo se cuentan, de forma anónima y por rangos, qué pasos se usan (ver js/medir.js).
 import { analizar, REGIMENES } from './kipu-empresa.js?v=1';
 import { soles, pct } from './kipu-calculo.js?v=1';
@@ -157,7 +157,7 @@ function pintar(d, a) {
     const bb = document.createElement('b'); bb.textContent = `${x.delta >= 0 ? '+' : '−'}${soles(Math.abs(x.delta))} al mes`; li.append(s, bb); return li;
   }));
 
-  const texto = `Hola, usé «Plan de mi empresa» de KipuGo (${etapa === 'idea' ? 'es una idea' : etapa === 'nueva' ? 'recién empecé' : 'tengo años'}). Para no perder necesito vender ${solesRed(eq.ventasDia)} al día. Con ${entero(p.ventasDia)} ventas al día ganaría ${soles(g)} al mes${inicial > 0 ? ` y recuperaría ${solesRed(inicial)} en ${b.payback ? b.payback + ' meses' : 'más de ' + p.horizonte + ' meses'}` : ''}. Quiero ayuda con mi plan.`;
+  const texto = `Hola, usé «Plan de mi empresa» de Kipu (${etapa === 'idea' ? 'es una idea' : etapa === 'nueva' ? 'recién empecé' : 'tengo años'}). Para no perder necesito vender ${solesRed(eq.ventasDia)} al día. Con ${entero(p.ventasDia)} ventas al día ganaría ${soles(g)} al mes${inicial > 0 ? ` y recuperaría ${solesRed(inicial)} en ${b.payback ? b.payback + ' meses' : 'más de ' + p.horizonte + ' meses'}` : ''}. Quiero ayuda con mi plan.`;
   $('r-wsp').href = `https://wa.me/51917952528?text=${encodeURIComponent(texto)}`;
 }
 
@@ -169,10 +169,10 @@ function grafico(escs, inicial) {
   const y = (v) => H - P - ((v - min) / ((max - min) || 1)) * (H - 2 * P);
   const ns = 'http://www.w3.org/2000/svg';
   const el = (tag, at) => { const e = document.createElementNS(ns, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
-  const hijos = [el('line', { x1: P, x2: W - P, y1: y(0), y2: y(0), stroke: '#9fb3ad', 'stroke-dasharray': '4 4' })];
-  ['#C76B00', '#0E7C66', '#E3A322'].forEach((c, k) => hijos.push(el('polyline', { points: series[k].map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '), fill: 'none', stroke: c, 'stroke-width': k === 1 ? 3 : 2, 'stroke-linejoin': 'round' })));
-  const t1 = el('text', { x: P, y: H - 6, 'font-size': 11, fill: '#4f655f' }); t1.textContent = 'Mes 0';
-  const t2 = el('text', { x: W - P, y: H - 6, 'font-size': 11, fill: '#4f655f', 'text-anchor': 'end' }); t2.textContent = `Mes ${n}`;
+  const hijos = [el('line', { x1: P, x2: W - P, y1: y(0), y2: y(0), stroke: '#9AABBD', 'stroke-dasharray': '4 4' })];
+  ['#00AEAF', '#0075AB', '#F5A900'].forEach((c, k) => hijos.push(el('polyline', { points: series[k].map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '), fill: 'none', stroke: c, 'stroke-width': k === 1 ? 3 : 2, 'stroke-linejoin': 'round' })));
+  const t1 = el('text', { x: P, y: H - 6, 'font-size': 11, fill: '#52677D' }); t1.textContent = 'Mes 0';
+  const t2 = el('text', { x: W - P, y: H - 6, 'font-size': 11, fill: '#52677D', 'text-anchor': 'end' }); t2.textContent = `Mes ${n}`;
   svg.replaceChildren(...hijos, t1, t2);
 }
 

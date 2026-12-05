@@ -1,4 +1,4 @@
-// KipuGo · simulador de la portada. Todo se calcula en el navegador: los números exactos no se guardan ni se envían.
+// Kipu · simulador de la portada. Todo se calcula en el navegador: los números exactos no se guardan ni se envían.
 // Solo se cuentan, de forma anónima y por rangos, qué tipo de crédito se prueba (ver js/medir.js).
 import { simular, soles, pct } from './kipu-calculo.js?v=1';
 import { contar, montarValoracion } from './medir.js?v=1';
@@ -12,7 +12,7 @@ const EJEMPLOS = {
   tarjeta:     { monto: 3000,   tea: 60, plazo: 12,  desgravamen: 0.08, seguroBien: 0,   membresia: 150, comision: 0, gastosIniciales: 0 },
 };
 const NOMBRES = { consumo: 'de consumo', vehicular: 'vehicular', hipotecario: 'hipotecario', tarjeta: 'con tarjeta en cuotas' };
-const COLORES = { capital: '#0B2A24', interes: '#0E7C66', seguros: '#7FD8BE', comisiones: '#E3A322', gastos: '#C76B00' };
+const COLORES = { capital: '#06264C', interes: '#0075AB', seguros: '#00C4D1', comisiones: '#F5A900', gastos: '#00AEAF' };
 
 const $ = (id) => document.getElementById(id);
 const form = $('kg-form');
@@ -40,6 +40,7 @@ function frase(r) {
 }
 
 function pintarMuestra() {
+  if (!$('kg-m-titulo')) return; // la portada con el ejemplo se cambió por el chat (5-dic)
   const e = EJEMPLOS.vehicular;
   const r = simular(datosDe('vehicular', e));
   $('kg-m-titulo').textContent = `Vehicular de ${soles(e.monto)} en ${e.plazo} cuotas`;
@@ -138,11 +139,13 @@ function pintar(r) {
   });
   $('r-tabla').replaceChildren(...filas);
 
-  const texto = `Hola, usé el simulador de KipuGo. Crédito ${NOMBRES[tipo]} de ${soles(r.entrada.monto)}, TEA ${pct(r.entrada.tea)}, ${r.entrada.plazo} cuotas. Me sale una TCEA de ${pct(r.tcea)} y pagaría ${soles(r.costoTotal)} en total. Quiero mi plan.`;
+  const texto = `Hola, usé el simulador de Kipu. Crédito ${NOMBRES[tipo]} de ${soles(r.entrada.monto)}, TEA ${pct(r.entrada.tea)}, ${r.entrada.plazo} cuotas. Me sale una TCEA de ${pct(r.tcea)} y pagaría ${soles(r.costoTotal)} en total. Quiero mi plan.`;
   $('r-wsp').href = `https://wa.me/51917952528?text=${encodeURIComponent(texto)}`;
 }
 
 form.querySelectorAll('.kg-tipos button').forEach((b) => b.addEventListener('click', () => { tipo = b.dataset.tipo; contar('credito', 'tipo', tipo); llenar(tipo); calcular(); }));
+// El chat llena el formulario con los datos de la conversación (js/chat.js).
+form.addEventListener('kipu-llenar', (e) => { tipo = 'consumo'; llenar(tipo); for (const [k, v] of Object.entries(e.detail)) if (form.elements[k]) form.elements[k].value = String(v); $('kg-ejemplo').classList.add('oculto'); calcular(); });
 form.addEventListener('input', () => { $('kg-ejemplo').classList.add('oculto'); editado = true; calcular(); medirLuego(); });
 form.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
 $('r-imprimir').addEventListener('click', () => { contar('credito', 'imprimir'); document.querySelector('.kg-cron').open = true; window.print(); });

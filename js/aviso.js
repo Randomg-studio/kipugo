@@ -1,4 +1,4 @@
-// KipuGo · aviso de cookies de la primera visita (misma clave en todo FlexGo: solo recuerda que se vio).
+// Kipu · aviso de cookies de la primera visita (misma clave en todo FlexGo: solo recuerda que se vio).
 (() => {
   const aviso = document.getElementById('aviso-cookies'), ok = document.getElementById('cookies-ok');
   if (!aviso || !ok) return;
