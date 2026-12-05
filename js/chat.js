@@ -1,6 +1,6 @@
 // Kipu · pantalla del chat guiado (K1). Todo ocurre en el navegador: lo que la persona escribe no se envía ni se guarda.
 // Solo se cuenta, de forma anónima, QUÉ tipo de pregunta se hizo (crédito, calendario…), nunca el texto ni los números.
-import { responder, EJEMPLOS } from './kipu-chat.js?v=5';
+import { responder, EJEMPLOS } from './kipu-chat.js?v=6';
 import { contar } from './medir.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -102,7 +102,7 @@ function preguntar(q, origen = 'escrita') {
   if (respuesta.sinRespuesta) contar('chat', 'sin_respuesta');
   const nodo = pintarRespuesta(respuesta);
   conversa.append(nodo);
-  nodo.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  nodo.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   ocupado = false;
 }
 

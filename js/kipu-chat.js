@@ -74,6 +74,7 @@ export function extraer(texto) {
   }
   const mes = MESES.findIndex((m) => new RegExp(`\\b${m === 'setiembre' ? 's(e|ep)tiembre' : m}\\b`).test(t));
   if (mes >= 0) d.mes = mes;
+  if (/(formali[zc]|constitu|inscrib|saque mi ruc|abri mi (empresa|negocio)|inici(e|amos) (mi|el|la|nuestra) (empresa|negocio)|cree mi empresa|nueva empresa|empresa nueva)/.test(t)) d.nueva = true;
   if (libres.length) d.libres = libres;
   return d;
 }
@@ -94,6 +95,7 @@ const REGLAS = [
   ['vivienda', /(casa con (mi )?pareja|comprar (una )?(casa|vivienda|departamento)|hipoteca(rio)? conjunt|mivivienda|techo propio)/],
   ['ruta', /(historial crediticio|central de riesgos|reporte de deudas|infocorp|sentinel|equifax|calificacion|banco me preste|banco le preste|presten a mi empresa|prestamo para (mi )?(empresa|negocio)|credito para (mi )?(empresa|negocio)|creditos? (altos|grandes)|aprueben? (un |el )?(prestamo|credito))/],
   ['calendario', /(declar|vence|vencimiento|cronograma|cuando (pago|tengo que pagar) (a )?sunat|fecha.*sunat|ruc termina|termina en \d)/],
+  ['igv', /(\bigv\b|impuesto general a las ventas|compras y ventas|registr\w* (mis |las |de |tus )?(compras|ventas)|calcular (el )?impuesto)/],
   ['concepto', /(que es|que significa|diferencia|explicame|para que sirve)\b.*\b(tcea|tea|igv|uit|itf|flujo de caja|utilidad|central de riesgos|cpp|renta|capital de trabajo)/],
   ['puedo', /(puedo (pagar|con|asumir)|me alcanza|alcanzaria|capacidad de pago|cuanto (puedo|podria) pedir|me conviene (sacar|pedir))/],
   ['credito', /(prestamo|credito|cuota|tcea|\btea\b|financiar|me prestan|tarjeta en cuotas|hipotecario|vehicular)/],
@@ -222,11 +224,12 @@ function aCalendario(d, hoy) {
   if (!v) return r({ intencion: 'calendario', conclusion: 'El cronograma de 2027 todavía no está cargado en Kipu: muy pronto. Revísalo en la página oficial de SUNAT.', fuente: SUNAT_CRONO, supuestos: aviso ? [aviso] : [] });
   return r({
     intencion: 'calendario',
-    conclusion: `Si tu RUC termina en ${d.digito}, la declaración del periodo ${MES_LARGO[v.periodo]} 2026 vence el ${fechaTexto(v.fecha)}.`,
+    conclusion: `Si tu RUC termina en ${d.digito}, la declaración del periodo ${MES_LARGO[v.periodo]} 2026 vence el ${fechaTexto(v.fecha)}.${d.nueva ? ' Como formalizaste hace poco, esta sería tu PRIMERA declaración mensual.' : ''}`,
     calculo: [['Último dígito del RUC', String(d.digito)], ['Periodo', `${MES_LARGO[v.periodo]} 2026`], ['Vence', fechaTexto(v.fecha)]],
     supuestos: [
+      ...(d.nueva ? ['Tu primera declaración es la del mes en que formalizaste. Si estás en RER, Régimen MYPE o General, se presenta aunque hayas vendido S/ 0 (en cero). En el Nuevo RUS no hay declaración mensual: pagas una cuota fija.'] : []),
       'Es el cronograma general de obligaciones mensuales 2026 (IGV, renta mensual e ITF). Los buenos contribuyentes y UESP tienen otra fecha.',
-      'Se declara aunque no hayas vendido nada en el mes (en cero).',
+      ...(d.nueva ? [] : ['Se declara aunque no hayas vendido nada en el mes (en cero).']),
       'El SIRE (registros de ventas y compras) tiene su propio cronograma.',
       ...(aviso ? [aviso] : []),
     ],
@@ -251,6 +254,34 @@ function aRegimen(d) {
     ...base, estimado: true,
     conclusion: `Con ventas de unos ${soles(anual)} al año entras en: ${unir(entra)}. El «Plan de mi empresa» compara cuánto pagarías en cada uno.`,
     calculo: [['Ventas al año', soles(anual)], ...Object.values(REGIMENES).map((x) => [x.nombre, anual <= x.topeAnual ? (Number.isFinite(x.topeAnual) ? `Sí (tope ${soles(x.topeAnual)} al año)` : 'Sí (sin tope)') : `No (tope ${soles(x.topeAnual)} al año)`])],
+  });
+}
+
+// ── IGV (6-dic-2026: la persona pregunta con frases naturales; responde y calcula si hay un monto) ──
+function aIgv(d) {
+  const monto = d.ventasMes ?? d.monto ?? d.libres?.[0];
+  const base = {
+    intencion: 'concepto',
+    supuestos: [
+      'Se paga cada mes a SUNAT: IGV de tus ventas menos IGV de tus compras con factura (crédito fiscal). Si las compras son más que las ventas, el saldo pasa al mes siguiente.',
+      'En el Nuevo RUS no se cobra IGV aparte (va dentro de la cuota fija). En RER, Régimen MYPE y General sí se cobra y se declara.',
+      'Las compras y ventas se anotan en los registros electrónicos de SUNAT (RVIE y RCE, dentro del SIRE). Desde cuándo te toca depende de tus ingresos: SUNAT te lo indica; confírmalo con tu contador.',
+    ],
+    fuente: { texto: 'SUNAT · Emprender: IGV', url: 'https://emprender.sunat.gob.pe/' },
+  };
+  if (!monto) {
+    return r({
+      ...base,
+      conclusion: 'El IGV es el 18 % de una venta (16 % de IGV + 2 % de IPM). Sí lo calculas y lo declaras si estás en RER, Régimen MYPE o General; en el Nuevo RUS no. ¿Quieres que lo calcule con un monto? Escribe por ejemplo: «IGV de 1000».',
+      acciones: [preguntar('IGV de una venta de 1000'), preguntar('¿Qué régimen me conviene si vendo 8 mil al mes?'), preguntar('¿Cuándo vence mi declaración a SUNAT?')],
+    });
+  }
+  const sin = monto * 0.18, con = monto / 1.18;
+  return r({
+    ...base, estimado: true,
+    conclusion: `Si ${soles(monto)} es el precio SIN IGV, el IGV es ${soles(sin)} y el cliente paga ${soles(monto + sin)}. Si ${soles(monto)} ya INCLUYE el IGV, la venta sin IGV es ${soles(con)} y el IGV es ${soles(monto - con)}.`,
+    calculo: [['Si el monto no incluye IGV', `${soles(monto)} + ${soles(sin)} = ${soles(monto + sin)}`], ['Si el monto ya incluye IGV', `${soles(con)} + ${soles(monto - con)} = ${soles(monto)}`], ['IGV a pagar en el mes', 'IGV de ventas − IGV de compras con factura']],
+    acciones: [preguntar('¿Cuándo vence mi declaración a SUNAT?')],
   });
 }
 
@@ -504,6 +535,18 @@ function aPais(t) {
   });
 }
 
+/** Botones de temas, según lo que la persona escribió y lo que ya dijo (por ejemplo su último dígito de RUC). */
+function temas(t, perfil = {}) {
+  const sunat = /(sunat|impuesto|factura|boleta|ruc|igv|renta|contador|empresa|negocio|tribut|declar)/.test(t);
+  const banco = /(prestamo|credito|tarjeta|deuda|banco|cuota|interes|plata|dinero)/.test(t);
+  const rucBoton = perfil.digito !== undefined ? `Mi RUC termina en ${perfil.digito}: ¿cuándo declaro?` : '¿Cuándo vence mi declaración a SUNAT?';
+  const imp = ['¿Qué es el IGV y cómo se calcula?', rucBoton, '¿Qué régimen me conviene si vendo 8 mil al mes?', '¿Cómo hago para que el banco le preste a mi empresa?'];
+  const fin = ['¿Cuánto pagaría por un préstamo de 10 mil a 24 meses con TEA de 35 %?', '¿Cómo salgo de mis deudas?', '¿Cuánto debo ahorrar si gano 3000 al mes?', 'Mi corte es el 15 y pago el 10: ¿cuándo compro?'];
+  const lista = sunat && !banco ? imp : banco && !sunat ? fin : [imp[0], rucBoton, fin[0], fin[2]];
+  return lista.slice(0, 4).map(preguntar);
+}
+const CAPACIDADES_CORTO = 'Elige un tema o cuéntame con otras palabras.';
+
 const CAPACIDADES = 'Hoy puedo: calcular la cuota de un préstamo, decirte si una cuota te alcanza, decirte el mejor día para comprar con tu tarjeta, cuánto de tu línea usas, armarte un plan para salir de deudas, cuánto ahorrar, darte tu fecha de declaración con el último dígito de tu RUC, ver en qué régimen entras, explicarte términos (TCEA, IGV, UIT, flujo de caja) y la ruta para que un banco le preste a tu empresa.';
 
 /**
@@ -520,6 +563,8 @@ export function responder(texto, memoria = null, hoy = new Date()) {
   const previo = memoria && tipo === memoria.intencion ? memoria.datos
     : memoria && !memoria.intencion && tipo === 'puedo' ? memoria.datos : {};
   const d = { ...previo, ...nuevos };
+  const perfil = { ...(memoria?.perfil || {}) };
+  if (d.digito !== undefined) perfil.digito = d.digito;
   if (memoria?.intencion === 'calendario' && tipo === 'calendario' && d.digito === undefined && d.libres?.length === 1 && d.libres[0] < 10) d.digito = d.libres[0];
 
   let res;
@@ -539,15 +584,16 @@ export function responder(texto, memoria = null, hoy = new Date()) {
     case 'vivienda': res = aVivienda(); break;
     case 'ruta': res = aRuta(); break;
     case 'calendario': res = aCalendario(d, hoy); break;
+    case 'igv': res = aIgv(d); break;
     case 'puedo': res = aPuedo(d); break;
     case 'credito': res = aCredito(d); break;
     case 'regimen': res = aRegimen(d); break;
     case 'empresa': res = r({ intencion: 'empresa', conclusion: 'Para tu negocio usa «Plan de mi empresa»: con tu inversión, precio y costos te dice cuánto vender al día para no perder, para llegar a tu meta y en cuántos meses recuperas lo invertido, con impuestos de SUNAT.', acciones: [EMPRESA, preguntar('¿Qué régimen me conviene si vendo 8 mil al mes?')] }); break;
-    case 'saludo': res = r({ intencion: 'saludo', conclusion: `¡Hola! ${CAPACIDADES} ¿Por dónde empezamos?` }); break;
+    case 'saludo': res = r({ intencion: 'saludo', conclusion: '¡Hola! Soy Kipu. ¿Con qué te ayudo hoy?', acciones: temas('', perfil) }); break;
     case 'gracias': res = r({ intencion: 'gracias', conclusion: '¡De nada! Cuando quieras revisamos otro número.' }); break;
     default: {
       const c = /(que es|que significa|diferencia|explicame)/.test(normalizar(t)) ? aConcepto(t) : null;
-      res = c || r({ intencion: 'otra', sinRespuesta: true, conclusion: `Todavía no sé responder eso. Muy pronto: respuestas con IA. ${CAPACIDADES}`, acciones: EJEMPLOS.slice(0, 3).map(preguntar) });
+      res = c || r({ intencion: 'otra', sinRespuesta: true, conclusion: `Todavía no sé responder eso con esas palabras. ${CAPACIDADES_CORTO} Muy pronto: respuestas con IA.`, acciones: temas(normalizar(t), perfil) });
     }
   }
   if (tipo === 'concepto') res = aConcepto(t) || res;
@@ -561,7 +607,9 @@ export function responder(texto, memoria = null, hoy = new Date()) {
   const nuevaMemoria = res.pregunta ? { intencion: res.intencion, datos: d }
     : (res.intencion === 'credito' || res.intencion === 'puedo') && d.monto && d.tea !== undefined && d.plazo
       ? { intencion: null, datos: { monto: d.monto, tea: d.tea, plazo: d.plazo } } : null;
-  return { respuesta: res, memoria: nuevaMemoria };
+  const conPerfil = nuevaMemoria || (Object.keys(perfil).length ? { intencion: null, datos: {} } : null);
+  if (conPerfil && Object.keys(perfil).length) conPerfil.perfil = perfil;
+  return { respuesta: res, memoria: conPerfil };
 }
 
 function unir(lista) {

@@ -271,6 +271,8 @@ a{color:var(--kg-accion)}
 .kg-main .kc-yo{color:#fff!important}
 .kc-yo{align-self:flex-end;max-width:85%;padding:10px 16px;border-radius:16px 16px 4px 16px;background:var(--kg-noche);color:#fff;font-size:16px;overflow-wrap:anywhere}
 .kc-kipu{align-self:stretch;display:flex;gap:12px}
+.kc-kipu,.kc-yo{scroll-margin-top:104px}
+.kc-conversa{padding-bottom:28px}
 .kc-kipu>img{flex:none;width:36px;height:41px;margin-top:4px}
 .kc-burbuja{flex:1;min-width:0;padding:16px 18px;border:1.5px solid var(--kg-linea);border-radius:4px 16px 16px 16px;background:#fff}
 .kc-burbuja p{margin:0}

@@ -86,3 +86,27 @@ test('no recomienda acciones concretas', () => {
   const a = pide('¿una acción de 500 es cara?').respuesta;
   assert.ok(a.supuestos.some((s) => s.includes('No te digo qué acción comprar')));
 });
+
+// ── Mejoras del 6-dic: frases naturales, contexto y respuesta corta con botones ──
+test('IGV con frases naturales (la falla de las capturas del dueño)', () => {
+  const r = pide('Para compras y ventas que voy a registrar en la SUNAT debo calcular el IGV?').respuesta;
+  assert.ok(!r.sinRespuesta && r.conclusion.includes('18 %') && r.conclusion.includes('Nuevo RUS'));
+  assert.ok(r.supuestos.some((s) => s.includes('SIRE')));
+  const c = pide('IGV de una venta de 1000').respuesta;
+  assert.ok(c.conclusion.includes('180.00') && c.conclusion.includes('847.46'));
+});
+
+test('usa lo que la persona cuenta: primera declaración por empresa nueva', () => {
+  const r = pide('Mi Ruc termina en 2 que día debo declarar, considerando que formalice mi empresa el 1 de diciembre').respuesta;
+  assert.ok(r.conclusion.includes('20 de enero de 2027') && r.conclusion.includes('PRIMERA'));
+  assert.ok(r.supuestos[0].includes('S/ 0'));
+  assert.ok(!pide('mi ruc termina en 2, ¿cuándo declaro?').respuesta.conclusion.includes('PRIMERA'));
+});
+
+test('cuando no entiende: respuesta corta con botones y usa tus datos', () => {
+  const a = pide('mi ruc termina en 2, ¿cuándo declaro?');
+  const r = pide('quiero saber de impuestos de mi tienda', a.memoria).respuesta;
+  assert.ok(r.sinRespuesta && r.conclusion.length < 160 && r.acciones.length >= 3 && r.acciones.length <= 4);
+  assert.ok(r.acciones.some((x) => x.texto.includes('termina en 2')) && !r.acciones.some((x) => x.texto.includes('termina en 3')));
+  assert.ok(pide('hola').respuesta.acciones.length === 4);
+});
